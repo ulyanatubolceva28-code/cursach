@@ -1,11 +1,6 @@
-// Модульные проверки структур данных и алгоритмов из graph.h.
-// Сборка и запуск из корня проекта:
-//   g++ -std=c++11 -Wall -Wextra -I. tests/selftest.cpp graph.cpp -o selftest && ./selftest
-#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
-#include <vector>
 
 #include "graph.h"
 
@@ -22,7 +17,13 @@ static int checks = 0, failed = 0;
         }                                                                \
     } while (0)
 
-static bool same_edges(std::vector<Edge> a, std::vector<Edge> b) {
+static bool int_less(int a, int b) { return a < b; }
+
+struct PairByFirst {
+    bool operator()(const Neighbor& a, const Neighbor& b) const { return a.to < b.to; }
+};
+
+static bool same_edges(DynamicArray<Edge> a, DynamicArray<Edge> b) {
     sort_edges(a);
     sort_edges(b);
     if (a.size() != b.size()) return false;
@@ -31,8 +32,14 @@ static bool same_edges(std::vector<Edge> a, std::vector<Edge> b) {
     return true;
 }
 
+static bool equals(const DynamicArray<int>& a, const int* expected, std::size_t n) {
+    if (a.size() != n) return false;
+    for (std::size_t i = 0; i < n; ++i)
+        if (a[i] != expected[i]) return false;
+    return true;
+}
+
 static AdjacencyMatrix sample() {
-    // 0-1(7) 0-3(5) 1-2(8) 1-3(9) 1-4(7) 2-4(5) 3-4(15) 3-5(6) 4-5(8) 4-6(9) 5-6(11)
     AdjacencyMatrix m(7);
     m.add_edge(0, 1, 7); m.add_edge(0, 3, 5); m.add_edge(1, 2, 8); m.add_edge(1, 3, 9);
     m.add_edge(1, 4, 7); m.add_edge(2, 4, 5); m.add_edge(3, 4, 15); m.add_edge(3, 5, 6);
@@ -41,34 +48,70 @@ static AdjacencyMatrix sample() {
 }
 
 int main() {
-    // --- сортировка ---
     std::srand(1);
     for (int round = 0; round < 200; ++round) {
-        std::vector<int> v(std::rand() % 60), expected;
-        for (std::size_t i = 0; i < v.size(); ++i) v[i] = std::rand() % 20;
-        expected = v;
-        std::sort(expected.begin(), expected.end());
-        merge_sort(v, std::less<int>());
-        CHECK(v == expected);
+        DynamicArray<int> v;
+        int len = std::rand() % 60;
+        int counts[20] = {0};
+        for (int i = 0; i < len; ++i) {
+            int x = std::rand() % 20;
+            v.push_back(x);
+            ++counts[x];
+        }
+        merge_sort(v, int_less);
+        bool ok = (static_cast<int>(v.size()) == len);
+        for (std::size_t i = 1; i < v.size(); ++i)
+            if (v[i - 1] > v[i]) ok = false;
+        for (std::size_t i = 0; i < v.size(); ++i) --counts[v[i]];
+        for (int c = 0; c < 20; ++c)
+            if (counts[c] != 0) ok = false;
+        CHECK(ok);
     }
-    {   // устойчивость: равные по первому полю сохраняют исходный порядок
-        std::vector<std::pair<int, int> > p;
-        for (int i = 0; i < 30; ++i) p.push_back(std::make_pair(i % 3, i));
-        struct ByFirst { bool operator()(const std::pair<int, int>& a, const std::pair<int, int>& b) const { return a.first < b.first; } };
-        merge_sort(p, ByFirst());
+    {
+        DynamicArray<Neighbor> p;
+        for (int i = 0; i < 30; ++i) {
+            Neighbor n = {i % 3, i};
+            p.push_back(n);
+        }
+        merge_sort(p, PairByFirst());
         bool stable = true;
         for (std::size_t i = 1; i < p.size(); ++i)
-            if (p[i - 1].first == p[i].first && p[i - 1].second > p[i].second) stable = false;
+            if (p[i - 1].to == p[i].to && p[i - 1].w > p[i].w) stable = false;
         CHECK(stable);
     }
     {
-        std::vector<std::string> s;
+        DynamicArray<std::string> s;
         s.push_back("b"); s.push_back("a c"); s.push_back("a b"); s.push_back("ab");
         sort_strings(s);
         CHECK(s[0] == "a b" && s[1] == "a c" && s[2] == "ab" && s[3] == "b");
     }
 
-    // --- три представления описывают один и тот же граф ---
+    {
+        DynamicArray<int> a;
+        CHECK(a.empty());
+        for (int i = 0; i < 100; ++i) a.push_back(i);
+        CHECK(a.size() == 100 && a[0] == 0 && a[99] == 99 && a.back() == 99);
+        DynamicArray<int> copy = a;
+        a[0] = 42;
+        CHECK(copy[0] == 0);
+        CHECK(a.pop_back() == 99 && a.size() == 99);
+        a.push_back(a[0]);
+        CHECK(a.back() == 42);
+        bool thrown = false;
+        try { a[1000]; } catch (const std::out_of_range&) { thrown = true; }
+        CHECK(thrown);
+        Stack<int> st;
+        CHECK(st.empty());
+        st.push(1); st.push(2); st.push(3);
+        CHECK(st.top() == 3 && st.pop() == 3 && st.pop() == 2 && st.pop() == 1 && st.empty());
+        Queue<int> q;
+        CHECK(q.empty());
+        q.push(1); q.push(2); q.push(3);
+        CHECK(q.front() == 1 && q.pop() == 1 && q.pop() == 2);
+        q.push(4);
+        CHECK(q.pop() == 3 && q.pop() == 4 && q.empty() && q.size() == 0);
+    }
+
     AdjacencyMatrix m = sample();
     AdjacencyList l = m.to_list();
     IncidenceMatrix inc = m.to_incidence();
@@ -79,19 +122,17 @@ int main() {
     for (int e = 0; e < inc.edge_count(); ++e) {
         int ends = 0;
         for (int v = 0; v < inc.vertices(); ++v) if (inc.at(v, e) > 0) ++ends;
-        CHECK(ends == 2);  // в каждом столбце ровно два конца ребра
+        CHECK(ends == 2);
     }
     CHECK(m.weight(0, 1) == 7 && m.weight(1, 0) == 7 && m.weight(0, 2) == 0);
 
-    // --- обходы ---
     {
         const int bfs_expected[] = {0, 1, 3, 2, 4, 5, 6};
         const int dfs_expected[] = {0, 1, 2, 4, 3, 5, 6};
-        std::vector<int> be(bfs_expected, bfs_expected + 7), de(dfs_expected, dfs_expected + 7);
-        CHECK(bfs(l, 0) == be);
-        CHECK(bfs(m, 0) == be);
-        CHECK(dfs(l, 0) == de);
-        CHECK(dfs(m, 0) == de);
+        CHECK(equals(bfs(l, 0), bfs_expected, 7));
+        CHECK(equals(bfs(m, 0), bfs_expected, 7));
+        CHECK(equals(dfs(l, 0), dfs_expected, 7));
+        CHECK(equals(dfs(m, 0), dfs_expected, 7));
         CHECK(is_connected(l));
         AdjacencyList two(4);
         two.add_edge(0, 1, 1);
@@ -100,7 +141,6 @@ int main() {
         CHECK(bfs(two, 0).size() == 2 && dfs(two, 2).size() == 2);
     }
 
-    // --- система непересекающихся множеств ---
     {
         DisjointSet s(6);
         CHECK(s.components() == 6);
@@ -110,15 +150,14 @@ int main() {
         CHECK(s.components() == 3);
     }
 
-    // --- Краскал ---
     {
-        std::vector<KruskalStep> steps;
+        DynamicArray<KruskalStep> steps;
         SpanningTree t = kruskal(7, m.edges(), &steps);
         CHECK(t.spanning && t.total_weight == 39 && t.edges.size() == 6);
         CHECK(steps.size() == 11);
         SpanningTree t2 = kruskal(4, AdjacencyMatrix(4).edges());
         CHECK(!t2.spanning && t2.edges.empty());
-        SpanningTree t3 = kruskal(1, std::vector<Edge>());
+        SpanningTree t3 = kruskal(1, DynamicArray<Edge>());
         CHECK(t3.spanning && t3.total_weight == 0);
     }
 

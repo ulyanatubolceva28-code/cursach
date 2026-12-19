@@ -1,14 +1,6 @@
-// graph.cpp -- реализация объявлений из graph.h.
 #include "graph.h"
 
-#include <algorithm>
-#include <queue>
-
 namespace graph {
-
-// ---------------------------------------------------------------------------
-// Сортировка
-// ---------------------------------------------------------------------------
 
 bool edge_less(const Edge& a, const Edge& b) {
     if (a.w != b.w) return a.w < b.w;
@@ -17,27 +9,35 @@ bool edge_less(const Edge& a, const Edge& b) {
 }
 
 namespace {
+
 bool string_less(const std::string& a, const std::string& b) { return a < b; }
-}  // namespace
 
-void sort_edges(std::vector<Edge>& edges) { merge_sort(edges, edge_less); }
+bool int_less(int a, int b) { return a < b; }
 
-void sort_strings(std::vector<std::string>& items) { merge_sort(items, string_less); }
+DynamicArray<int> sorted_neighbors(const AdjacencyList& g, int v) {
+    DynamicArray<int> result;
+    const DynamicArray<Neighbor>& list = g.neighbors(v);
+    for (std::size_t k = 0; k < list.size(); ++k) result.push_back(list[k].to);
+    merge_sort(result, int_less);
+    return result;
+}
 
-// ---------------------------------------------------------------------------
-// Матрица смежности
-// ---------------------------------------------------------------------------
+}
+
+void sort_edges(DynamicArray<Edge>& edges) { merge_sort(edges, edge_less); }
+
+void sort_strings(DynamicArray<std::string>& items) { merge_sort(items, string_less); }
 
 AdjacencyMatrix::AdjacencyMatrix(int vertices)
-    : n_(vertices), a_(vertices, std::vector<int>(vertices, 0)) {}
+    : n_(vertices), a_(vertices, DynamicArray<int>(vertices, 0)) {}
 
 void AdjacencyMatrix::add_edge(int i, int j, int w) {
     a_[i][j] = w;
     a_[j][i] = w;
 }
 
-std::vector<Edge> AdjacencyMatrix::edges() const {
-    std::vector<Edge> result;
+DynamicArray<Edge> AdjacencyMatrix::edges() const {
+    DynamicArray<Edge> result;
     for (int i = 0; i < n_; ++i) {
         for (int j = i + 1; j < n_; ++j) {
             if (a_[i][j] > 0) {
@@ -51,31 +51,29 @@ std::vector<Edge> AdjacencyMatrix::edges() const {
 
 AdjacencyList AdjacencyMatrix::to_list() const {
     AdjacencyList list(n_);
-    std::vector<Edge> all = edges();
+    DynamicArray<Edge> all = edges();
     for (std::size_t k = 0; k < all.size(); ++k) list.add_edge(all[k].u, all[k].v, all[k].w);
     return list;
 }
 
 IncidenceMatrix AdjacencyMatrix::to_incidence() const { return IncidenceMatrix(n_, edges()); }
 
-// ---------------------------------------------------------------------------
-// Список смежности
-// ---------------------------------------------------------------------------
-
 AdjacencyList::AdjacencyList(int vertices) : adj_(vertices) {}
 
 void AdjacencyList::add_edge(int u, int v, int w) {
-    adj_[u].push_back(std::make_pair(v, w));
-    adj_[v].push_back(std::make_pair(u, w));
+    Neighbor to_v = {v, w};
+    Neighbor to_u = {u, w};
+    adj_[u].push_back(to_v);
+    adj_[v].push_back(to_u);
 }
 
-std::vector<Edge> AdjacencyList::edges() const {
-    std::vector<Edge> result;
+DynamicArray<Edge> AdjacencyList::edges() const {
+    DynamicArray<Edge> result;
     for (int u = 0; u < size(); ++u) {
         for (std::size_t k = 0; k < adj_[u].size(); ++k) {
-            int v = adj_[u][k].first;
-            if (u < v) {  // каждое ребро хранится дважды -- берём одну копию
-                Edge e = {u, v, adj_[u][k].second};
+            int v = adj_[u][k].to;
+            if (u < v) {
+                Edge e = {u, v, adj_[u][k].w};
                 result.push_back(e);
             }
         }
@@ -83,22 +81,18 @@ std::vector<Edge> AdjacencyList::edges() const {
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// Матрица инцидентности
-// ---------------------------------------------------------------------------
-
-IncidenceMatrix::IncidenceMatrix(int vertices, const std::vector<Edge>& edges)
+IncidenceMatrix::IncidenceMatrix(int vertices, const DynamicArray<Edge>& edges)
     : n_(vertices),
       m_(static_cast<int>(edges.size())),
-      b_(vertices, std::vector<int>(edges.size(), 0)) {
+      b_(vertices, DynamicArray<int>(edges.size(), 0)) {
     for (int e = 0; e < m_; ++e) {
         b_[edges[e].u][e] = edges[e].w;
         b_[edges[e].v][e] = edges[e].w;
     }
 }
 
-std::vector<Edge> IncidenceMatrix::edges() const {
-    std::vector<Edge> result;
+DynamicArray<Edge> IncidenceMatrix::edges() const {
+    DynamicArray<Edge> result;
     for (int e = 0; e < m_; ++e) {
         int ends[2] = {-1, -1};
         int count = 0;
@@ -117,48 +111,16 @@ std::vector<Edge> IncidenceMatrix::edges() const {
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// Обходы
-// ---------------------------------------------------------------------------
-
-namespace {
-
-void dfs_visit(const AdjacencyList& g, int v, std::vector<char>& seen, std::vector<int>& order) {
-    seen[v] = 1;
-    order.push_back(v);
-    // Соседей нужно перебирать по возрастанию индекса, для этого копируем и
-    // сортируем номера (список смежности хранит их в порядке добавления).
-    std::vector<int> next;
-    for (std::size_t k = 0; k < g.neighbors(v).size(); ++k) next.push_back(g.neighbors(v)[k].first);
-    std::sort(next.begin(), next.end());
-    for (std::size_t k = 0; k < next.size(); ++k) {
-        if (!seen[next[k]]) dfs_visit(g, next[k], seen, order);
-    }
-}
-
-void dfs_visit(const AdjacencyMatrix& g, int v, std::vector<char>& seen, std::vector<int>& order) {
-    seen[v] = 1;
-    order.push_back(v);
-    for (int to = 0; to < g.size(); ++to) {
-        if (g.weight(v, to) > 0 && !seen[to]) dfs_visit(g, to, seen, order);
-    }
-}
-
-}  // namespace
-
-std::vector<int> bfs(const AdjacencyList& g, int start) {
-    std::vector<int> order;
-    std::vector<char> seen(g.size(), 0);
-    std::queue<int> queue;
+DynamicArray<int> bfs(const AdjacencyList& g, int start) {
+    DynamicArray<int> order;
+    DynamicArray<char> seen(g.size(), 0);
+    Queue<int> queue;
     seen[start] = 1;
     queue.push(start);
     while (!queue.empty()) {
-        int v = queue.front();
-        queue.pop();
+        int v = queue.pop();
         order.push_back(v);
-        std::vector<int> next;
-        for (std::size_t k = 0; k < g.neighbors(v).size(); ++k) next.push_back(g.neighbors(v)[k].first);
-        std::sort(next.begin(), next.end());
+        DynamicArray<int> next = sorted_neighbors(g, v);
         for (std::size_t k = 0; k < next.size(); ++k) {
             if (!seen[next[k]]) {
                 seen[next[k]] = 1;
@@ -169,22 +131,32 @@ std::vector<int> bfs(const AdjacencyList& g, int start) {
     return order;
 }
 
-std::vector<int> dfs(const AdjacencyList& g, int start) {
-    std::vector<int> order;
-    std::vector<char> seen(g.size(), 0);
-    dfs_visit(g, start, seen, order);
+DynamicArray<int> dfs(const AdjacencyList& g, int start) {
+    DynamicArray<int> order;
+    DynamicArray<char> seen(g.size(), 0);
+    Stack<int> stack;
+    stack.push(start);
+    while (!stack.empty()) {
+        int v = stack.pop();
+        if (seen[v]) continue;
+        seen[v] = 1;
+        order.push_back(v);
+        DynamicArray<int> next = sorted_neighbors(g, v);
+        for (std::size_t k = next.size(); k > 0; --k) {
+            if (!seen[next[k - 1]]) stack.push(next[k - 1]);
+        }
+    }
     return order;
 }
 
-std::vector<int> bfs(const AdjacencyMatrix& g, int start) {
-    std::vector<int> order;
-    std::vector<char> seen(g.size(), 0);
-    std::queue<int> queue;
+DynamicArray<int> bfs(const AdjacencyMatrix& g, int start) {
+    DynamicArray<int> order;
+    DynamicArray<char> seen(g.size(), 0);
+    Queue<int> queue;
     seen[start] = 1;
     queue.push(start);
     while (!queue.empty()) {
-        int v = queue.front();
-        queue.pop();
+        int v = queue.pop();
         order.push_back(v);
         for (int to = 0; to < g.size(); ++to) {
             if (g.weight(v, to) > 0 && !seen[to]) {
@@ -196,10 +168,20 @@ std::vector<int> bfs(const AdjacencyMatrix& g, int start) {
     return order;
 }
 
-std::vector<int> dfs(const AdjacencyMatrix& g, int start) {
-    std::vector<int> order;
-    std::vector<char> seen(g.size(), 0);
-    dfs_visit(g, start, seen, order);
+DynamicArray<int> dfs(const AdjacencyMatrix& g, int start) {
+    DynamicArray<int> order;
+    DynamicArray<char> seen(g.size(), 0);
+    Stack<int> stack;
+    stack.push(start);
+    while (!stack.empty()) {
+        int v = stack.pop();
+        if (seen[v]) continue;
+        seen[v] = 1;
+        order.push_back(v);
+        for (int to = g.size() - 1; to >= 0; --to) {
+            if (g.weight(v, to) > 0 && !seen[to]) stack.push(to);
+        }
+    }
     return order;
 }
 
@@ -208,10 +190,6 @@ bool is_connected(const AdjacencyList& g) {
     return static_cast<int>(bfs(g, 0).size()) == g.size();
 }
 
-// ---------------------------------------------------------------------------
-// Система непересекающихся множеств
-// ---------------------------------------------------------------------------
-
 DisjointSet::DisjointSet(int n) : parent_(n), rank_(n, 0), components_(n) {
     for (int i = 0; i < n; ++i) parent_[i] = i;
 }
@@ -219,7 +197,6 @@ DisjointSet::DisjointSet(int n) : parent_(n), rank_(n, 0), components_(n) {
 int DisjointSet::find(int x) {
     int root = x;
     while (parent_[root] != root) root = parent_[root];
-    // Сжатие путей: все вершины пути напрямую подвешиваем к корню.
     while (parent_[x] != root) {
         int next = parent_[x];
         parent_[x] = root;
@@ -232,19 +209,18 @@ bool DisjointSet::unite(int a, int b) {
     a = find(a);
     b = find(b);
     if (a == b) return false;
-    // Объединение по рангу: меньшее дерево подвешиваем к большему.
-    if (rank_[a] < rank_[b]) std::swap(a, b);
+    if (rank_[a] < rank_[b]) {
+        int t = a;
+        a = b;
+        b = t;
+    }
     parent_[b] = a;
     if (rank_[a] == rank_[b]) ++rank_[a];
     --components_;
     return true;
 }
 
-// ---------------------------------------------------------------------------
-// Алгоритм Краскала
-// ---------------------------------------------------------------------------
-
-SpanningTree kruskal(int vertices, std::vector<Edge> edges, std::vector<KruskalStep>* steps) {
+SpanningTree kruskal(int vertices, DynamicArray<Edge> edges, DynamicArray<KruskalStep>* steps) {
     sort_edges(edges);
 
     DisjointSet sets(vertices);
@@ -265,4 +241,4 @@ SpanningTree kruskal(int vertices, std::vector<Edge> edges, std::vector<KruskalS
     return tree;
 }
 
-}  // namespace graph
+}

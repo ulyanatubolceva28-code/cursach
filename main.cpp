@@ -1,35 +1,20 @@
-// main.cpp -- минимальный остов (алгоритм Краскала).
-//
-// Ввод (stdin): первая строка -- имена вершин через пробел, далее матрица
-// смежности N x N (0 -- ребра нет, 1..1023 -- вес ребра).
-// Вывод (stdout): строки ввода, пустая строка, рёбра остова "u v" (отсортированы
-// по имени), последняя строка -- суммарный вес.
-// Ошибка: сообщение "Error: ..." в stderr и код возврата 1.
-//
-// Дополнительный режим: ./main --demo -- подробная демонстрация хранения
-// графа тремя способами, обходов BFS/DFS и шагов алгоритма Краскала.
-
 #include <cctype>
 #include <cstdio>
 #include <iostream>
 #include <iterator>
-#include <sstream>
 #include <string>
-#include <vector>
 
 #include "graph.h"
 
 namespace {
 
-typedef std::vector<std::string> Strings;
+typedef DynamicArray<std::string> Strings;
 
-// Ошибка входных данных.
 struct InputError {
     std::string message;
     explicit InputError(const std::string& m) : message(m) {}
 };
 
-// Разбиение текста на строки по '\n' (завершающий '\r' отбрасывается).
 Strings split_lines(const std::string& text) {
     Strings lines;
     std::string current;
@@ -41,7 +26,7 @@ Strings split_lines(const std::string& text) {
             current += text[i];
         }
     }
-    lines.push_back(current);  // последняя (возможно пустая) строка
+    lines.push_back(current);
     for (std::size_t i = 0; i < lines.size(); ++i) {
         if (!lines[i].empty() && lines[i][lines[i].size() - 1] == '\r') {
             lines[i].erase(lines[i].size() - 1);
@@ -50,7 +35,6 @@ Strings split_lines(const std::string& text) {
     return lines;
 }
 
-// Разбиение строки на слова по пробельным символам.
 Strings split_words(const std::string& line) {
     Strings words;
     std::string current;
@@ -68,7 +52,6 @@ Strings split_words(const std::string& line) {
     return words;
 }
 
-// Вес: только десятичные цифры, значение 0..1023 (0 -- «ребра нет»).
 int parse_weight(const std::string& token) {
     if (token.empty()) throw InputError("invalid weight: " + token);
     int value = 0;
@@ -83,7 +66,7 @@ int parse_weight(const std::string& token) {
 struct Input {
     Strings names;
     graph::AdjacencyMatrix matrix;
-    Strings echo;  // строки, которые нужно повторить в выводе
+    Strings echo;
 };
 
 Input parse_input(const std::string& text) {
@@ -106,8 +89,6 @@ Input parse_input(const std::string& text) {
         if (row.size() != n) throw InputError("invalid matrix");
         for (std::size_t j = 0; j < n; ++j) {
             int w = parse_weight(row[j]);
-            // Граф неориентированный: используется верхний треугольник,
-            // диагональ игнорируется.
             if (j > i && w > 0) in.matrix.add_edge(static_cast<int>(i), static_cast<int>(j), w);
         }
     }
@@ -124,8 +105,7 @@ std::string join(const Strings& parts, const std::string& sep) {
     return result;
 }
 
-// Имена рёбер остова в виде "u v" (u < v), отсортированные лексикографически.
-Strings edge_lines(const Strings& names, const std::vector<graph::Edge>& edges) {
+Strings edge_lines(const Strings& names, const DynamicArray<graph::Edge>& edges) {
     Strings lines;
     for (std::size_t k = 0; k < edges.size(); ++k) {
         std::string a = names[edges[k].u];
@@ -137,16 +117,14 @@ Strings edge_lines(const Strings& names, const std::vector<graph::Edge>& edges) 
     return lines;
 }
 
-// --- режим --demo -----------------------------------------------------------
-
-std::string order_text(const Strings& names, const std::vector<int>& order) {
+std::string order_text(const Strings& names, const DynamicArray<int>& order) {
     Strings parts;
     for (std::size_t i = 0; i < order.size(); ++i) parts.push_back(names[order[i]]);
     return join(parts, " -> ");
 }
 
 void print_demo(const Input& in, const graph::AdjacencyList& list,
-                const graph::IncidenceMatrix& inc, const std::vector<graph::Edge>& edges) {
+                const graph::IncidenceMatrix& inc, const DynamicArray<graph::Edge>& edges) {
     const Strings& names = in.names;
     const int n = static_cast<int>(names.size());
 
@@ -161,7 +139,7 @@ void print_demo(const Input& in, const graph::AdjacencyList& list,
     for (int v = 0; v < n; ++v) {
         std::cout << "  " << names[v] << " ->";
         for (std::size_t k = 0; k < list.neighbors(v).size(); ++k) {
-            std::cout << ' ' << names[list.neighbors(v)[k].first] << ':' << list.neighbors(v)[k].second;
+            std::cout << ' ' << names[list.neighbors(v)[k].to] << ':' << list.neighbors(v)[k].w;
         }
         std::cout << '\n';
     }
@@ -183,7 +161,7 @@ void print_demo(const Input& in, const graph::AdjacencyList& list,
     std::cout << "  BFS (матрица смежности):  " << order_text(names, graph::bfs(in.matrix, 0)) << '\n';
     std::cout << "  DFS (матрица смежности):  " << order_text(names, graph::dfs(in.matrix, 0)) << '\n';
 
-    std::vector<graph::KruskalStep> steps;
+    DynamicArray<graph::KruskalStep> steps;
     graph::SpanningTree tree = graph::kruskal(n, edges, &steps);
     std::cout << "\n== Алгоритм Краскала: рёбра по возрастанию веса ==\n";
     for (std::size_t k = 0; k < steps.size(); ++k) {
@@ -194,7 +172,7 @@ void print_demo(const Input& in, const graph::AdjacencyList& list,
     std::cout << "  Вес остова: " << tree.total_weight << '\n';
 }
 
-}  // namespace
+}
 
 int main(int argc, char** argv) {
     bool demo = false;
@@ -207,16 +185,10 @@ int main(int argc, char** argv) {
     try {
         Input in = parse_input(text);
         const int n = static_cast<int>(in.names.size());
-
-        // Три способа хранения одного и того же графа.
         graph::AdjacencyList list = in.matrix.to_list();
         graph::IncidenceMatrix incidence = in.matrix.to_incidence();
-
-        // Связность проверяем обходом в ширину по списку смежности.
         if (!graph::is_connected(list)) throw InputError("graph is disconnected");
-
-        // Рёбра для Краскала берём из матрицы инцидентности.
-        std::vector<graph::Edge> edges = incidence.edges();
+        DynamicArray<graph::Edge> edges = incidence.edges();
 
         if (demo) {
             print_demo(in, list, incidence, edges);
@@ -224,9 +196,6 @@ int main(int argc, char** argv) {
         }
 
         graph::SpanningTree tree = graph::kruskal(n, edges);
-
-        // Самопроверка: остов должен быть деревом (n-1 ребро, обход в глубину
-        // достигает всех вершин).
         graph::AdjacencyList tree_list(n);
         for (std::size_t k = 0; k < tree.edges.size(); ++k) {
             tree_list.add_edge(tree.edges[k].u, tree.edges[k].v, tree.edges[k].w);

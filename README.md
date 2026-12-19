@@ -27,6 +27,7 @@ g++ -std=c++11 -I. tests/selftest.cpp graph.cpp -o selftest && ./selftest   # м
 
 | Файл | Назначение |
 | --- | --- |
+| `containers.h` | собственные `DynamicArray`, `Stack`, `Queue` (стандартные контейнеры не используются) |
 | `graph.h`, `graph.cpp` | сортировка слиянием, матрица/список смежности, матрица инцидентности, BFS/DFS, union-find, Краскал |
 | `main.cpp` | ввод/вывод, проверка данных, режим `--demo` |
 | `tests/selftest.cpp` | модульные тесты |
