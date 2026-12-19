@@ -1,6 +1,6 @@
 # Kruskal MST fuzzing report
 
-- Generated: 2026-12-19 14:47:35
+- Generated: 2026-12-19 14:58:02
 - Platform: `linux` (executable suffix `(none)`)
 - **MD5 of all C++ files: `d779a727fa83db0e38456c02b745d952`** (4 files)
 - Executable: `main`
@@ -11,7 +11,7 @@
 - Fuzz runs requested: 1000 (max vertices 12)
 - Generated graphs: avg vertices 6.47 (max 12), avg edges 10.91 (max 36)
 - Per-run timeout: 5s
-- Duration: 1.87s
+- Duration: 2.21s
 
 ## Verdict
 
