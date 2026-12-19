@@ -1,17 +1,17 @@
 # Kruskal MST fuzzing report
 
-- Generated: 2026-12-19 10:53:56
+- Generated: 2026-12-19 14:47:35
 - Platform: `linux` (executable suffix `(none)`)
-- **MD5 of all C++ files: `85ae9be2436ba18449912655b439ab63`** (4 files)
+- **MD5 of all C++ files: `d779a727fa83db0e38456c02b745d952`** (4 files)
 - Executable: `main`
-- Executable MD5: `321b1617e7545fe6054fe798f787f95b` (224160 bytes)
+- Executable MD5: `9d8705c51e7d3a189a8098d0570aa250` (227288 bytes)
 - Compiled with: `/usr/bin/g++ -std=c++11 -g /home/user/cursach/main.cpp /home/user/cursach/graph.cpp -o /home/user/cursach/main`
 - Reference: Python oracle implementing the same contract (adjacency matrix -> Kruskal MST)
 - Random seed: `20261021` (re-run with `--seed 20261021` to reproduce)
 - Fuzz runs requested: 1000 (max vertices 12)
 - Generated graphs: avg vertices 6.47 (max 12), avg edges 10.91 (max 36)
 - Per-run timeout: 5s
-- Duration: 1.90s
+- Duration: 1.87s
 
 ## Verdict
 
@@ -32,18 +32,18 @@
 
 ## C++ files hashed (MD5)
 
-Aggregate MD5 of all C++ files: **`85ae9be2436ba18449912655b439ab63`**
+Aggregate MD5 of all C++ files: **`d779a727fa83db0e38456c02b745d952`**
 
 | File | Size (bytes) | MD5 |
 | --- | --- | --- |
-| `containers.h` | 4696 | `bda1a091a444b9de39546967787e107d` |
+| `containers.h` | 4753 | `f38e149ba699870326ecdedbb9b65964` |
 | `graph.cpp` | 6558 | `bff381fab3e76e7a3d658c685fa38876` |
 | `graph.h` | 3197 | `8d9f165dace988b879f90b7de9465627` |
-| `main.cpp` | 7855 | `6b54291a716c06aa73363071e7bec91d` |
+| `main.cpp` | 7856 | `c0a60f1a482f63527b29167482cff526` |
 
 | Artifact | Size (bytes) | MD5 |
 | --- | --- | --- |
-| `main` (executable) | 224160 | `321b1617e7545fe6054fe798f787f95b` |
+| `main` (executable) | 227288 | `9d8705c51e7d3a189a8098d0570aa250` |
 
 ## Default bound test examples
 

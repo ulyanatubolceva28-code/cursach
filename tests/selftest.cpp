@@ -98,7 +98,7 @@ int main() {
         a.push_back(a[0]);
         CHECK(a.back() == 42);
         bool thrown = false;
-        try { a[1000]; } catch (const std::out_of_range&) { thrown = true; }
+        try { a[1000]; } catch (const ContainerError&) { thrown = true; }
         CHECK(thrown);
         Stack<int> st;
         CHECK(st.empty());

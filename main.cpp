@@ -1,7 +1,4 @@
-#include <cctype>
-#include <cstdio>
 #include <iostream>
-#include <iterator>
 #include <string>
 
 #include "graph.h"
@@ -14,6 +11,10 @@ struct InputError {
     std::string message;
     explicit InputError(const std::string& m) : message(m) {}
 };
+
+bool is_space(char c) {
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\v' || c == '\f';
+}
 
 Strings split_lines(const std::string& text) {
     Strings lines;
@@ -39,7 +40,7 @@ Strings split_words(const std::string& line) {
     Strings words;
     std::string current;
     for (std::size_t i = 0; i < line.size(); ++i) {
-        if (std::isspace(static_cast<unsigned char>(line[i]))) {
+        if (is_space(line[i])) {
             if (!current.empty()) {
                 words.push_back(current);
                 current.clear();
@@ -180,7 +181,9 @@ int main(int argc, char** argv) {
         if (std::string(argv[i]) == "--demo") demo = true;
     }
 
-    std::string text((std::istreambuf_iterator<char>(std::cin)), std::istreambuf_iterator<char>());
+    std::string text;
+    char ch;
+    while (std::cin.get(ch)) text += ch;
 
     try {
         Input in = parse_input(text);

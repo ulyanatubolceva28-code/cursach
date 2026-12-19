@@ -2,7 +2,11 @@
 #define CONTAINERS_H
 
 #include <cstddef>
-#include <stdexcept>
+
+struct ContainerError {
+    const char* message;
+    explicit ContainerError(const char* m) : message(m) {}
+};
 
 template <typename T>
 class DynamicArray {
@@ -65,37 +69,37 @@ public:
     }
 
     T pop_back() {
-        if (size_ == 0) throw std::runtime_error("Array is empty");
+        if (size_ == 0) throw ContainerError("Array is empty");
         return data_[--size_];
     }
 
     T& front() {
-        if (size_ == 0) throw std::runtime_error("Array is empty");
+        if (size_ == 0) throw ContainerError("Array is empty");
         return data_[0];
     }
 
     const T& front() const {
-        if (size_ == 0) throw std::runtime_error("Array is empty");
+        if (size_ == 0) throw ContainerError("Array is empty");
         return data_[0];
     }
 
     T& back() {
-        if (size_ == 0) throw std::runtime_error("Array is empty");
+        if (size_ == 0) throw ContainerError("Array is empty");
         return data_[size_ - 1];
     }
 
     const T& back() const {
-        if (size_ == 0) throw std::runtime_error("Array is empty");
+        if (size_ == 0) throw ContainerError("Array is empty");
         return data_[size_ - 1];
     }
 
     T& operator[](std::size_t index) {
-        if (index >= size_) throw std::out_of_range("Index out of range");
+        if (index >= size_) throw ContainerError("Index out of range");
         return data_[index];
     }
 
     const T& operator[](std::size_t index) const {
-        if (index >= size_) throw std::out_of_range("Index out of range");
+        if (index >= size_) throw ContainerError("Index out of range");
         return data_[index];
     }
 
@@ -167,7 +171,7 @@ public:
     }
 
     T pop() {
-        if (!head_) throw std::runtime_error("Queue is empty");
+        if (!head_) throw ContainerError("Queue is empty");
         Node* node = head_;
         T value = node->value;
         head_ = node->next;
@@ -178,7 +182,7 @@ public:
     }
 
     T& front() {
-        if (!head_) throw std::runtime_error("Queue is empty");
+        if (!head_) throw ContainerError("Queue is empty");
         return head_->value;
     }
 };
